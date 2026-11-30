@@ -38,6 +38,7 @@ public partial class MainWindow : Window
         _store = store;
         _listener = new RfcommListener(AcceptIncoming);
         InitializeComponent();
+        InitializeMedia();
         PcName.Text = store.Identity.Name;
         PcId.Text = $"Device ID  {store.Identity.Id}";
         PcFingerprint.Text = store.Identity.Fingerprint;
@@ -366,6 +367,7 @@ public partial class MainWindow : Window
         SecureChannel channel = attempt.Channel!;
         string peerId = channel.Peer.Id;
         CancellationToken token = attempt.Cancellation.Token;
+        var incomingMedia = new Dictionary<Guid, MediaTransfer.Incoming>();
         while (await channel.ReadAsync(token) is { } frame)
         {
             if (frame.Rejection is { } rejected)
@@ -390,6 +392,46 @@ public partial class MainWindow : Window
                 continue;
             }
 
+            if (payload is MediaStart start)
+            {
+                if (_store.HasMessage(start.Id) || incomingMedia.ContainsKey(start.Id) || incomingMedia.Count >= 3)
+                {
+                    LogSecurity("Duplicate or excess media transfer rejected.");
+                    continue;
+                }
+                try
+                {
+                    incomingMedia[start.Id] = new MediaTransfer.Incoming(start);
+                }
+                catch (InvalidDataException ex)
+                {
+                    LogSecurity($"Media transfer rejected. {ex.Message}");
+                }
+                continue;
+            }
+
+            if (payload is MediaChunk chunk)
+            {
+                if (!incomingMedia.TryGetValue(chunk.Id, out MediaTransfer.Incoming? transfer))
+                    continue;
+                bool done;
+                try
+                {
+                    done = transfer.Accept(chunk.Index, chunk.Data);
+                }
+                catch (InvalidDataException ex)
+                {
+                    incomingMedia.Remove(chunk.Id);
+                    LogSecurity($"Media transfer rejected. {ex.Message}");
+                    continue;
+                }
+                if (!done)
+                    continue;
+                incomingMedia.Remove(chunk.Id);
+                await ReceiveMediaAsync(channel, transfer, token);
+                continue;
+            }
+
             if (payload is TextMessage message && _store.TryAddIncoming(peerId, message))
             {
                 Task delivered = channel.SendAsync(ChatPayloadCodec.Encode(new Receipt(message.Id, DeliveryState.Delivered)),
@@ -399,7 +441,7 @@ public partial class MainWindow : Window
                 if (_selectedPeerId == peerId)
                     RefreshMessages(scrollToEnd: _atLatest);
                 if (!viewing)
-                    ShowMessageNotice(channel.Peer.Id, channel.Peer.Name);
+                    NotifyIncoming(channel.Peer.Id, channel.Peer.Name, message.Text);
                 await delivered;
                 await MarkVisibleChatReadAsync();
             }
@@ -427,6 +469,9 @@ public partial class MainWindow : Window
 
         _closing = true;
         _radioTimer.Stop();
+        if (_capture is not null)
+            await StopRecordingAsync(send: false);
+        CleanupMedia();
         _lifetime.Cancel();
         _roomNetwork?.Dispose();
         try

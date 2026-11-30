@@ -1,0 +1,39 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Test
+        run: dotnet test EncrynxWindows.sln -c Release --logger "console;verbosity=normal"
+
+      - name: Publish ENCRYNX.exe
+        run: dotnet publish Encrynx.App -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ENCRYNX-windows
+          path: publish/ENCRYNX.exe
+
+      - name: Update the latest release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest publish/ENCRYNX.exe --title "ENCRYNX for Windows (latest build)" \
+            --notes "Built automatically from ${GITHUB_SHA::7}. Download ENCRYNX.exe and run it. Windows 10 (2004) or later."

@@ -199,7 +199,7 @@ public partial class MainWindow
             if (_selectedPeerId == conversation)
                 RefreshMessages(scrollToEnd: _atLatest);
             if (!IsViewing(conversation))
-                ShowMessageNotice(conversation, $"Room {room.Code}");
+                NotifyIncoming(conversation, $"Room {room.Code}", room.Message.Text);
             _ = MarkVisibleChatReadAsync();
         }
         catch (Exception ex) when (IsStorageError(ex))
@@ -208,5 +208,9 @@ public partial class MainWindow
         }
     }
 
-    private sealed record RoomRow(string Id, string Name, string UnreadLabel);
+    private sealed record RoomRow(string Id, string Name, string UnreadLabel)
+    {
+        public string Initial => "#";
+        public bool HasUnread => UnreadLabel.EndsWith("unread", StringComparison.Ordinal);
+    }
 }

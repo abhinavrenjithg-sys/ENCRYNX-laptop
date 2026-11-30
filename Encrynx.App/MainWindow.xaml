@@ -6,6 +6,12 @@
         WindowStartupLocation="CenterScreen"
         Loaded="Window_Loaded" Activated="Window_Activated" Closing="Window_Closing">
     <Window.Resources>
+        <ContextMenu x:Key="MessageMenu" x:Shared="False">
+            <MenuItem Header="Copy text" Click="CopyMessage_Click" />
+            <MenuItem Header="Save photo or voice note…" Click="SaveMedia_Click" />
+            <Separator />
+            <MenuItem Header="Delete from this PC" Click="DeleteMessage_Click" />
+        </ContextMenu>
         <Style x:Key="DeviceRow" TargetType="Grid">
             <Setter Property="Margin" Value="0,4,0,0" />
             <Setter Property="MinHeight" Value="38" />
@@ -40,17 +46,54 @@
         </Style>
         <DataTemplate x:Key="ConversationRow">
             <DockPanel>
-                <TextBlock Text="{Binding UnreadLabel}" DockPanel.Dock="Right" Margin="8,0,0,0"
-                           Foreground="{StaticResource TealInk}" FontSize="12" FontWeight="SemiBold"
-                           VerticalAlignment="Center" />
+                <Border DockPanel.Dock="Left" Width="34" Height="34" CornerRadius="17" Margin="0,0,10,0"
+                        Background="{StaticResource Navy}">
+                    <TextBlock Text="{Binding Initial}" Foreground="{StaticResource Paper}" FontWeight="SemiBold"
+                               FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <Border x:Name="UnreadPill" DockPanel.Dock="Right" Margin="8,0,0,0" CornerRadius="9" Padding="7,1"
+                        VerticalAlignment="Center" Background="Transparent">
+                    <TextBlock x:Name="UnreadText" Text="{Binding UnreadLabel}" Foreground="{StaticResource TealInk}"
+                               FontSize="11.5" FontWeight="SemiBold" />
+                </Border>
                 <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis"
-                           VerticalAlignment="Center" />
+                           VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{StaticResource Ink}" />
             </DockPanel>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding HasUnread}" Value="True">
+                    <Setter TargetName="UnreadPill" Property="Background" Value="{StaticResource Teal}" />
+                    <Setter TargetName="UnreadText" Property="Foreground" Value="{StaticResource Paper}" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
         </DataTemplate>
         <DataTemplate x:Key="MessageBubble">
-            <Border x:Name="Bubble" Background="{StaticResource QuietFill}" CornerRadius="12"
-                    MaxWidth="470" Padding="13,10,13,8" Margin="0,0,0,8" HorizontalAlignment="Left">
+            <Border x:Name="Bubble" Background="{StaticResource Paper}" CornerRadius="16,16,16,4"
+                    BorderBrush="{StaticResource Line}" BorderThickness="1"
+                    MaxWidth="470" Padding="13,10,13,8" Margin="0,0,0,10" HorizontalAlignment="Left">
                 <StackPanel>
+                    <Button x:Name="PhotoButton" Visibility="Collapsed" Tag="{Binding Id}" Click="OpenPhoto_Click"
+                            Cursor="Hand" ToolTip="Open photo" Margin="-5,-4,-5,6" AutomationProperties.Name="Open photo">
+                        <Button.Template>
+                            <ControlTemplate TargetType="Button">
+                                <Border CornerRadius="11" ClipToBounds="True" Background="{StaticResource QuietFill}"
+                                        MinWidth="160" MinHeight="90">
+                                    <Grid>
+                                        <Image Source="{Binding Thumbnail}" MaxWidth="300" MaxHeight="300" Stretch="Uniform" />
+                                        <TextBlock Text="Photo unavailable" Style="{StaticResource SecondaryText}"
+                                                   HorizontalAlignment="Center" VerticalAlignment="Center"
+                                                   Visibility="{Binding Thumbnail, Converter={StaticResource NullToVisible}}" />
+                                    </Grid>
+                                </Border>
+                            </ControlTemplate>
+                        </Button.Template>
+                    </Button>
+                    <StackPanel x:Name="VoiceRow" Orientation="Horizontal" Visibility="Collapsed" Margin="0,0,0,2">
+                        <Button x:Name="VoiceButton" Tag="{Binding Id}" Click="PlayVoice_Click" Width="36" Height="36"
+                                Content="{Binding VoiceGlyph}" Style="{StaticResource RoundButton}"
+                                AutomationProperties.Name="Play voice note" />
+                        <TextBlock x:Name="VoiceText" Text="{Binding Text}" VerticalAlignment="Center" Margin="10,0,4,0"
+                                   FontWeight="SemiBold" />
+                    </StackPanel>
                     <TextBlock x:Name="Body" Text="{Binding Text}" TextWrapping="Wrap" />
                     <TextBlock x:Name="Metadata" Text="{Binding Detail}" Style="{StaticResource SecondaryText}"
                                TextWrapping="Wrap" Margin="0,5,0,0" />
@@ -60,8 +103,19 @@
                 <DataTrigger Binding="{Binding Outgoing}" Value="True">
                     <Setter TargetName="Bubble" Property="HorizontalAlignment" Value="Right" />
                     <Setter TargetName="Bubble" Property="Background" Value="{StaticResource Navy}" />
+                    <Setter TargetName="Bubble" Property="BorderBrush" Value="{StaticResource Navy}" />
+                    <Setter TargetName="Bubble" Property="CornerRadius" Value="16,16,4,16" />
                     <Setter TargetName="Body" Property="Foreground" Value="{StaticResource Paper}" />
+                    <Setter TargetName="VoiceText" Property="Foreground" Value="{StaticResource Paper}" />
                     <Setter TargetName="Metadata" Property="Foreground" Value="#CFDCE9" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsPhoto}" Value="True">
+                    <Setter TargetName="PhotoButton" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Body" Property="Visibility" Value="Collapsed" />
+                </DataTrigger>
+                <DataTrigger Binding="{Binding IsVoice}" Value="True">
+                    <Setter TargetName="VoiceRow" Property="Visibility" Value="Visible" />
+                    <Setter TargetName="Body" Property="Visibility" Value="Collapsed" />
                 </DataTrigger>
             </DataTemplate.Triggers>
         </DataTemplate>
@@ -78,7 +132,7 @@
             <ColumnDefinition Width="*" />
         </Grid.ColumnDefinitions>
 
-        <Border Grid.ColumnSpan="3" Background="{StaticResource Navy}" CornerRadius="14" Padding="13,9,16,9"
+        <Border Grid.ColumnSpan="3" Background="{StaticResource HeaderGradient}" CornerRadius="14" Padding="13,9,16,9"
                 Margin="0,0,0,14">
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Edit display ID" Style="{StaticResource HeaderButton}"
@@ -86,13 +140,13 @@
                 <Image DockPanel.Dock="Left" Width="44" Height="44" Source="{StaticResource EncrynxMark}" />
                 <StackPanel Margin="9,0,10,0" VerticalAlignment="Center">
                     <TextBlock Text="ENCRYNX" Foreground="{StaticResource Paper}" FontSize="20" FontWeight="SemiBold" />
-                    <TextBlock Text="Offline messaging" Foreground="{StaticResource HeaderText}" FontSize="12" />
+                    <TextBlock Text="Offline Bluetooth messaging · end-to-end encrypted" Foreground="{StaticResource HeaderText}" FontSize="12" />
                 </StackPanel>
             </DockPanel>
         </Border>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
-                      PreviewMouseWheel="Sidebar_PreviewMouseWheel">
+                      PreviewMouseWheel="Sidebar_PreviewMouseWheel" Focusable="False" FocusVisualStyle="{x:Null}">
             <StackPanel Margin="0,0,5,8">
                 <Border Style="{StaticResource Card}" Padding="15">
                     <StackPanel>
@@ -237,6 +291,18 @@
                         </StackPanel>
                         <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
                             <Button Content="S_ecurity" Style="{StaticResource ActionButton}" Click="Security_Click" />
+                            <Button x:Name="ChatMenuButton" Content="⋯" Margin="8,0,0,0" MinWidth="40" FontSize="16"
+                                    Style="{StaticResource ActionButton}" Click="ChatMenu_Click" ToolTip="Copy, save or delete this chat"
+                                    AutomationProperties.Name="Chat options">
+                                <Button.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Copy chat" Click="CopyChat_Click" />
+                                        <MenuItem Header="Download chat as text file…" Click="ExportChat_Click" />
+                                        <Separator />
+                                        <MenuItem Header="Delete chat from this PC…" Click="DeleteChat_Click" />
+                                    </ContextMenu>
+                                </Button.ContextMenu>
+                            </Button>
                             <Button x:Name="DisconnectButton" Content="_Disconnect" Margin="8,0,0,0"
                                     Style="{StaticResource ActionButton}" Click="Disconnect_Click" IsEnabled="False" />
                             <StackPanel x:Name="RoomActions" Orientation="Horizontal" Visibility="Collapsed" Margin="8,0,0,0">
@@ -262,7 +328,7 @@
                 <Border x:Name="MessageNotice" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource TealTint}"
                         CornerRadius="8" Padding="11,5" Margin="14,10,14,0">
                     <DockPanel>
-                        <Button DockPanel.Dock="Right" Content="Open chat" Style="{StaticResource QuietButton}"
+                        <Button x:Name="OpenNoticeButton" DockPanel.Dock="Right" Content="Open chat" Style="{StaticResource QuietButton}"
                                 Click="OpenNotice_Click" />
                         <TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center"
                                    Foreground="{StaticResource TealInk}" AutomationProperties.LiveSetting="Polite" />
@@ -286,6 +352,7 @@
                             <Style TargetType="ListBoxItem">
                                 <Setter Property="HorizontalContentAlignment" Value="Stretch" />
                                 <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleText}" />
+                                <Setter Property="ContextMenu" Value="{StaticResource MessageMenu}" />
                                 <Setter Property="Template">
                                     <Setter.Value>
                                         <ControlTemplate TargetType="ListBoxItem">
@@ -336,21 +403,47 @@
                             <ColumnDefinition Width="Auto" />
                         </Grid.ColumnDefinitions>
                         <Grid>
-                            <TextBox x:Name="Composer" AcceptsReturn="True" TextWrapping="Wrap" Style="{StaticResource InputField}"
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="Auto" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Button x:Name="AttachButton" Content="🖼" FontSize="17" Width="44" Height="44"
+                                    Style="{StaticResource ActionButton}" Padding="0" Click="AttachPhoto_Click"
+                                    VerticalAlignment="Bottom" Visibility="Collapsed" ToolTip="Send a photo"
+                                    AutomationProperties.Name="Send a photo" />
+                            <Button x:Name="RecordButton" Grid.Column="1" Content="🎙" FontSize="17" Width="44" Height="44"
+                                    Style="{StaticResource ActionButton}" Padding="0" Click="Record_Click" Margin="6,0,8,0"
+                                    VerticalAlignment="Bottom" Visibility="Collapsed" ToolTip="Record a voice note"
+                                    AutomationProperties.Name="Record a voice note" />
+                            <Border x:Name="RecordBar" Grid.Column="2" Visibility="Collapsed" CornerRadius="10" Panel.ZIndex="2"
+                                    Background="{StaticResource ErrorFill}" Padding="12,0">
+                                <DockPanel>
+                                    <Button DockPanel.Dock="Right" Content="Cancel" Style="{StaticResource QuietButton}"
+                                            Click="CancelRecording_Click" VerticalAlignment="Center" />
+                                    <Ellipse Width="9" Height="9" Fill="#D93A2F" Margin="0,0,9,0" VerticalAlignment="Center" />
+                                    <TextBlock x:Name="RecordStatus" VerticalAlignment="Center" Foreground="{StaticResource ErrorInk}"
+                                               FontWeight="SemiBold" AutomationProperties.LiveSetting="Polite" />
+                                </DockPanel>
+                            </Border>
+                            <TextBox x:Name="Composer" Grid.Column="2" AcceptsReturn="True" TextWrapping="Wrap" Style="{StaticResource InputField}"
                                      VerticalScrollBarVisibility="Auto" MinHeight="44" MaxHeight="128"
                                      MaxLength="2000" IsEnabled="False"
                                      AutomationProperties.Name="Message" TextChanged="Composer_TextChanged"
                                      PreviewKeyDown="Composer_PreviewKeyDown"
                                      ToolTip="Enter sends. Shift+Enter adds a new line." />
-                            <TextBlock x:Name="ComposerHint" Text="Connect to send messages" IsHitTestVisible="False"
+                            <TextBlock x:Name="ComposerHint" Grid.Column="2" Text="Connect to send messages" IsHitTestVisible="False"
                                        Foreground="{StaticResource Muted}" Margin="13,9,12,0" VerticalAlignment="Top" />
                         </Grid>
                         <Button x:Name="SendButton" Grid.Column="1" Content="_Send" Style="{StaticResource PrimaryButton}"
                                 Click="Send_Click" Margin="10,0,0,0" MinWidth="76" MinHeight="44"
                                 VerticalAlignment="Bottom" IsEnabled="False" />
-                        <TextBlock x:Name="ComposerKeys" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed"
-                                   Text="Enter to send · Shift+Enter for a new line" Margin="2,6,0,0"
-                                   Style="{StaticResource SecondaryText}" />
+                        <DockPanel Grid.Row="1" Grid.ColumnSpan="2" Margin="2,6,0,0">
+                            <TextBlock x:Name="SendProgress" DockPanel.Dock="Right" Style="{StaticResource SecondaryText}"
+                                       Foreground="{StaticResource TealInk}" FontWeight="SemiBold" />
+                            <TextBlock x:Name="ComposerKeys" Visibility="Collapsed"
+                                       Text="Enter to send · Shift+Enter for a new line" Style="{StaticResource SecondaryText}" />
+                        </DockPanel>
                     </Grid>
                 </Border>
             </Grid>

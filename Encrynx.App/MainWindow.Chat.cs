@@ -58,6 +58,7 @@ public partial class MainWindow
         DisconnectButton.Visibility = isDialing || isSecure ? Visibility.Visible : Visibility.Collapsed;
         DisconnectButton.ToolTip = _active?.Channel is { } channel ? $"Disconnect from {channel.Peer.Name}" : null;
         RoomActions.Visibility = isRoom ? Visibility.Visible : Visibility.Collapsed;
+        ChatMenuButton.IsEnabled = _selectedPeerId is not null;
 
         Composer.IsEnabled = !_closing && (isSecure || roomOnline);
         ComposerHint.Text = Composer.IsEnabled ? "Write a message…" : isRoom
@@ -148,7 +149,9 @@ public partial class MainWindow
             string time = message.Timestamp.ToLocalTime().ToString("MMM d, HH:mm", CultureInfo.CurrentCulture);
             string detail = outgoing ? $"{time} · {message.State}"
                 : message.SenderName is { } name ? $"{name} · {time}" : time;
-            var bubble = new ChatBubble(message.Id, message.Text, detail, outgoing);
+            string? kind = message.MediaKind;
+            var bubble = new ChatBubble(message.Id, message.Text, detail, outgoing, kind,
+                kind == MediaTransfer.KindImage ? ThumbnailFor(message.Id) : null, _playingId == message.Id);
             if (index >= _bubbles.Count)
                 _bubbles.Add(bubble);
             else if (_bubbles[index] != bubble)
@@ -201,14 +204,19 @@ public partial class MainWindow
 
     private void Composer_TextChanged(object sender, TextChangedEventArgs e)
     {
-        if (SendButton is not null)
+        if (RecordButton is not null)
             UpdateComposer();
     }
 
     private void UpdateComposer()
     {
-        ComposerHint.Visibility = Composer.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
-        SendButton.IsEnabled = Composer.IsEnabled && !string.IsNullOrWhiteSpace(Composer.Text);
+        bool recording = _capture is not null;
+        ComposerHint.Visibility = Composer.Text.Length == 0 && !recording ? Visibility.Visible : Visibility.Collapsed;
+        SendButton.IsEnabled = Composer.IsEnabled && !recording && !string.IsNullOrWhiteSpace(Composer.Text);
+        bool direct = SelectedRoomCode is null && IsConnectedChat();
+        AttachButton.Visibility = RecordButton.Visibility = direct || recording ? Visibility.Visible : Visibility.Collapsed;
+        AttachButton.IsEnabled = direct && !_sendingMedia && !recording;
+        RecordButton.IsEnabled = recording || (direct && !_sendingMedia);
     }
 
     private async void Composer_PreviewKeyDown(object sender, KeyEventArgs e)
@@ -389,6 +397,7 @@ public partial class MainWindow
         _notifiedPeerId = peerId;
         NoticeText.Text = $"New message · {name}";
         MessageNotice.Visibility = Visibility.Visible;
+        OpenNoticeButton.Visibility = Visibility.Visible;
     }
 
     private void HideMessageNotice()
@@ -422,10 +431,20 @@ public partial class MainWindow
         }
     }
 
-    private sealed record ChatRow(string Id, string Name, string UnreadLabel);
-
-    private sealed record ChatBubble(Guid Id, string Text, string Detail, bool Outgoing)
+    private sealed record ChatRow(string Id, string Name, string UnreadLabel)
     {
+        public string Initial => Name.Length == 0 ? "?" : Name.StartsWith("Room ", StringComparison.Ordinal)
+            ? "#" : char.ToUpperInvariant(Name.TrimStart()[0]).ToString();
+        public bool HasUnread => UnreadLabel.EndsWith("unread", StringComparison.Ordinal);
+    }
+
+    private sealed record ChatBubble(Guid Id, string Text, string Detail, bool Outgoing, string? MediaKind = null,
+        ImageSource? Thumbnail = null, bool Playing = false)
+    {
+        public bool IsPhoto => MediaKind == MediaTransfer.KindImage;
+        public bool IsVoice => MediaKind == MediaTransfer.KindVoice;
+        public bool IsText => MediaKind is null;
+        public string VoiceGlyph => Playing ? "■" : "▶";
         public string AccessibleText => $"{(Outgoing ? "Sent" : "Received")}. {Text} {Detail}";
     }
 }

@@ -55,12 +55,23 @@ internal sealed class HistoryJournal(string path)
         return messages.Values.ToArray();
     }
 
+    /// <summary>Replaces the whole history, for deletions (an append can only add or update).</summary>
+    public void Rewrite(StoredMessage[] snapshot) => WriteSnapshot(snapshot);
+
     public void Commit(StoredMessage[] changes, IReadOnlyDictionary<Guid, StoredMessage> messages)
     {
         if (_committedLength == 0 || _batches >= Math.Clamp(messages.Count / 2, 128, 512))
         {
             var updated = changes.Select(message => message.Id).ToHashSet();
-            var snapshot = messages.Values.Where(message => !updated.Contains(message.Id)).Concat(changes).ToArray();
+            WriteSnapshot(messages.Values.Where(message => !updated.Contains(message.Id)).Concat(changes).ToArray());
+            return;
+        }
+        Append(changes);
+    }
+
+    private void WriteSnapshot(StoredMessage[] snapshot)
+    {
+        {
             byte[] encrypted = ProtectedFile.EncryptJson(snapshot);
             long length = 0;
             ProtectedFile.WriteAtomically(path, file =>
@@ -71,9 +82,11 @@ internal sealed class HistoryJournal(string path)
             });
             _committedLength = length;
             _batches = 1;
-            return;
         }
+    }
 
+    private void Append(StoredMessage[] changes)
+    {
         byte[] record = ProtectedFile.EncryptJson(changes);
         using var stream = new FileStream(path, FileMode.Open, FileAccess.Write, FileShare.Read);
         if (stream.Length < _committedLength)

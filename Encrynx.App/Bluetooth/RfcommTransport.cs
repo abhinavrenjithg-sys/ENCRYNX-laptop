@@ -29,8 +29,28 @@ internal static class RfcommTransport
     {
         DeviceInformationCollection devices = await DeviceInformation.FindAllAsync(
             BluetoothDevice.GetDeviceSelectorFromPairingState(paired)).AsTask(cancellationToken);
-        return devices.Where(device => paired || device.Pairing.CanPair)
-            .Select(device => new BluetoothDeviceRow(device))
+        var rows = new List<BluetoothDeviceRow>();
+        foreach (DeviceInformation device in devices.Where(device => paired || device.Pairing.CanPair))
+        {
+            // Headphones, speakers, mice and watches can never run ENCRYNX, so leave them out.
+            BluetoothMajorClass? major = null;
+            try
+            {
+                using BluetoothDevice? bluetooth = await BluetoothDevice.FromIdAsync(device.Id).AsTask(cancellationToken);
+                major = bluetooth?.ClassOfDevice.MajorClass;
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+            }
+            if (major is BluetoothMajorClass.AudioVideo or BluetoothMajorClass.Peripheral
+                or BluetoothMajorClass.Wearable or BluetoothMajorClass.Imaging or BluetoothMajorClass.Toy
+                or BluetoothMajorClass.Health)
+                continue;
+            rows.Add(new BluetoothDeviceRow(device));
+        }
+        // The same device can be listed twice (classic and LE). Show each name once.
+        return rows.GroupBy(row => row.Name, StringComparer.CurrentCultureIgnoreCase)
+            .Select(group => group.First())
             .OrderBy(device => device.Name, StringComparer.CurrentCultureIgnoreCase)
             .ToArray();
     }

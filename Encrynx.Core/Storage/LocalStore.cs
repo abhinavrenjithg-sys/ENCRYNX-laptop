@@ -15,7 +15,7 @@ public sealed record Contact(
 
 public sealed record StoredMessage(
     Guid Id, string PeerId, MessageDirection Direction, string Text, DateTimeOffset Timestamp, DeliveryState State,
-    bool ReadReceiptPending = false, string? SenderName = null);
+    bool ReadReceiptPending = false, string? SenderName = null, string? MediaKind = null, long MediaDurationMs = 0);
 
 public sealed class IdentityChangedException(string peerId)
     : Exception($"The identity key for known device {peerId} has changed. Possible impersonation.");
@@ -25,6 +25,7 @@ public sealed class LocalStore : IDisposable
     private readonly object _gate = new();
     private readonly string _contactsPath;
     private readonly string _preferencesPath;
+    private readonly string _mediaDirectory;
     private readonly HistoryJournal _journal;
     private readonly Dictionary<Guid, StoredMessage> _messages = [];
     private readonly Dictionary<string, Conversation> _conversations = new(StringComparer.Ordinal);
@@ -36,6 +37,7 @@ public sealed class LocalStore : IDisposable
         Directory.CreateDirectory(directory);
         _contactsPath = Path.Combine(directory, "contacts.bin");
         _preferencesPath = Path.Combine(directory, "preferences.bin");
+        _mediaDirectory = Path.Combine(directory, "media");
         _journal = new HistoryJournal(Path.Combine(directory, "history.bin"));
 
         _contacts = File.Exists(_contactsPath) ? ProtectedFile.ReadJson<List<Contact>>(_contactsPath) : [];
@@ -184,17 +186,18 @@ public sealed class LocalStore : IDisposable
         }
     }
 
-    public void AddOutgoing(string peerId, TextMessage message)
+    public void AddOutgoing(string peerId, TextMessage message, string? mediaKind = null, long mediaDurationMs = 0)
     {
         lock (_gate)
         {
             var stored = new StoredMessage(message.Id, peerId, MessageDirection.Outgoing, message.Text,
-                message.Timestamp, DeliveryState.Pending);
+                message.Timestamp, DeliveryState.Pending, MediaKind: mediaKind, MediaDurationMs: mediaDurationMs);
             SaveMessages([stored]);
         }
     }
 
-    public bool TryAddIncoming(string peerId, TextMessage message, string? senderName = null)
+    public bool TryAddIncoming(string peerId, TextMessage message, string? senderName = null,
+        string? mediaKind = null, long mediaDurationMs = 0)
     {
         lock (_gate)
         {
@@ -202,11 +205,85 @@ public sealed class LocalStore : IDisposable
                 return false;
 
             var stored = new StoredMessage(message.Id, peerId, MessageDirection.Incoming, message.Text,
-                message.Timestamp, DeliveryState.Delivered, SenderName: senderName);
+                message.Timestamp, DeliveryState.Delivered, SenderName: senderName,
+                MediaKind: mediaKind, MediaDurationMs: mediaDurationMs);
             SaveMessages([stored]);
             return true;
         }
     }
+
+    /// <summary>Deletes one message (and its photo or voice note) from this PC only.</summary>
+    public bool DeleteMessage(string peerId, Guid id)
+    {
+        lock (_gate)
+        {
+            if (!_messages.TryGetValue(id, out StoredMessage? message) || message.PeerId != peerId)
+                return false;
+            RemoveAndRewrite([message]);
+            return true;
+        }
+    }
+
+    /// <summary>Deletes a whole conversation's history from this PC only. The contact stays.</summary>
+    public int DeleteConversation(string peerId)
+    {
+        lock (_gate)
+        {
+            if (!_conversations.TryGetValue(peerId, out Conversation? conversation))
+                return 0;
+            StoredMessage[] removed = conversation.Messages.Values.ToArray();
+            RemoveAndRewrite(removed);
+            return removed.Length;
+        }
+    }
+
+    private void RemoveAndRewrite(StoredMessage[] removed)
+    {
+        var ids = removed.Select(message => message.Id).ToHashSet();
+        _journal.Rewrite(_messages.Values.Where(message => !ids.Contains(message.Id)).ToArray());
+        foreach (StoredMessage message in removed)
+        {
+            _messages.Remove(message.Id);
+            if (_conversations.TryGetValue(message.PeerId, out Conversation? conversation))
+            {
+                conversation.Messages.Remove((message.Timestamp, message.Id));
+                conversation.Unread.Remove(message.Id);
+                conversation.PendingReceipts.Remove(message.Id);
+                if (conversation.Messages.Count == 0)
+                    _conversations.Remove(message.PeerId);
+            }
+            if (message.MediaKind is not null)
+                DeleteMedia(message.Id);
+        }
+    }
+
+    public bool HasMessage(Guid id)
+    {
+        lock (_gate)
+            return _messages.ContainsKey(id);
+    }
+
+    /// <summary>Saves a photo or voice note, encrypted for this Windows user.</summary>
+    public void SaveMedia(Guid id, byte[] data)
+    {
+        Directory.CreateDirectory(_mediaDirectory);
+        ProtectedFile.Write(MediaPath(id), data);
+    }
+
+    public byte[]? ReadMedia(Guid id)
+    {
+        string path = MediaPath(id);
+        return File.Exists(path) ? ProtectedFile.Read(path) : null;
+    }
+
+    public void DeleteMedia(Guid id)
+    {
+        try { File.Delete(MediaPath(id)); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private string MediaPath(Guid id) => Path.Combine(_mediaDirectory, $"{id:N}.bin");
 
     public bool AdvanceOutgoing(string peerId, Guid id, DeliveryState state)
     {
