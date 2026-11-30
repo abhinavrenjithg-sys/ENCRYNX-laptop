@@ -34,6 +34,7 @@ public partial class App : Application
             _store = LocalStore.Open();
             MainWindow = new MainWindow(_store);
             MainWindow.Show();
+            DesktopShortcut.EnsureOnFirstRun();
         }
         catch (Exception ex) when (ex is System.IO.IOException or System.IO.InvalidDataException or UnauthorizedAccessException or
                                       System.Security.Cryptography.CryptographicException or System.Text.Json.JsonException)

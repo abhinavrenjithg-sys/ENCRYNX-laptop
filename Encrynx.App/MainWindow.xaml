@@ -303,6 +303,8 @@
                                         <MenuItem Header="Download chat as text file…" Click="ExportChat_Click" />
                                         <Separator />
                                         <MenuItem Header="Delete chat from this PC…" Click="DeleteChat_Click" />
+                                        <Separator />
+                                        <MenuItem Header="Add ENCRYNX to desktop &amp; Start menu" Click="CreateShortcut_Click" />
                                     </ContextMenu>
                                 </Button.ContextMenu>
                             </Button>

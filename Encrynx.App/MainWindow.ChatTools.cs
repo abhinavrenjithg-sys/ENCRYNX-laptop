@@ -12,6 +12,21 @@ namespace Encrynx.App;
 /// <summary>Copy, download and delete for chats and single messages. Deleting only affects this PC.</summary>
 public partial class MainWindow
 {
+    private void CreateShortcut_Click(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            if (DesktopShortcut.Create())
+                ShowToast("ENCRYNX shortcut added to the desktop and Start menu.");
+            else
+                ShowError("Run ENCRYNX.exe directly to add a shortcut.");
+        }
+        catch (Exception)
+        {
+            ShowError("The shortcut couldn't be created.");
+        }
+    }
+
     private void ChatMenu_Click(object sender, RoutedEventArgs e)
     {
         if (sender is Button { ContextMenu: { } menu } button)
