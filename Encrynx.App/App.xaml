@@ -1,0 +1,154 @@
+<Application x:Class="Encrynx.App.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             ShutdownMode="OnMainWindowClose">
+    <Application.Resources>
+        <FontFamily x:Key="AppFont">Segoe UI Variable, Segoe UI</FontFamily>
+        <FontFamily x:Key="FingerprintFont">Cascadia Mono, Consolas</FontFamily>
+        <SolidColorBrush x:Key="Canvas" Color="#F7F7F5" />
+        <SolidColorBrush x:Key="Paper" Color="#FFFFFF" />
+        <SolidColorBrush x:Key="Navy" Color="#0B2545" />
+        <SolidColorBrush x:Key="Ink" Color="#13213A" />
+        <SolidColorBrush x:Key="Muted" Color="#536378" />
+        <SolidColorBrush x:Key="Line" Color="#DCE3E7" />
+        <SolidColorBrush x:Key="Teal" Color="#13A89E" />
+        <SolidColorBrush x:Key="TealTint" Color="#E0F4F0" />
+        <SolidColorBrush x:Key="TealInk" Color="#085D56" />
+        <SolidColorBrush x:Key="QuietFill" Color="#EDF1F5" />
+        <SolidColorBrush x:Key="ErrorFill" Color="#FBE9E7" />
+        <SolidColorBrush x:Key="ErrorInk" Color="#842E2A" />
+        <SolidColorBrush x:Key="HeaderLine" Color="#3D5878" />
+        <SolidColorBrush x:Key="HeaderText" Color="#D6E4F0" />
+        <SolidColorBrush x:Key="AccentButton" Color="#087B72" />
+        <SolidColorBrush x:Key="Transcript" Color="#FBFCFD" />
+
+        <DrawingImage x:Key="EncrynxMark">
+            <DrawingImage.Drawing>
+                <DrawingGroup>
+                    <GeometryDrawing Brush="{StaticResource Navy}" Geometry="M0,0 H48 V48 H0 Z" />
+                    <GeometryDrawing Geometry="M17,23 V17 A7,7 0 0 1 31,17 V23">
+                        <GeometryDrawing.Pen>
+                            <Pen Brush="{StaticResource Teal}" Thickness="3.4" StartLineCap="Round" EndLineCap="Round" />
+                        </GeometryDrawing.Pen>
+                    </GeometryDrawing>
+                    <GeometryDrawing Brush="{StaticResource Paper}" Geometry="M13,22 H35 Q37,22 37,24 V37 Q37,39 35,39 H13 Q11,39 11,37 V24 Q11,22 13,22 Z" />
+                    <GeometryDrawing Brush="{StaticResource Navy}" Geometry="M21,29 A3,3 0 1 1 27,29 A3,3 0 1 1 21,29 Z M23,30 H25 L26,35 H22 Z" />
+                </DrawingGroup>
+            </DrawingImage.Drawing>
+        </DrawingImage>
+
+        <Style x:Key="AppWindow" TargetType="Window">
+            <Setter Property="FontFamily" Value="{StaticResource AppFont}" />
+            <Setter Property="FontSize" Value="14" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+            <Setter Property="Background" Value="{StaticResource Canvas}" />
+            <Setter Property="UseLayoutRounding" Value="True" />
+            <Setter Property="TextOptions.TextFormattingMode" Value="Display" />
+        </Style>
+
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource Paper}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="14" />
+        </Style>
+
+        <Style x:Key="SectionTitle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource Navy}" />
+            <Setter Property="FontSize" Value="16" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
+
+        <Style x:Key="SecondaryText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Foreground" Value="{StaticResource Muted}" />
+        </Style>
+
+        <Style x:Key="ActionButton" TargetType="Button">
+            <Setter Property="Background" Value="{StaticResource Paper}" />
+            <Setter Property="Foreground" Value="{StaticResource Navy}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,6" />
+            <Setter Property="MinHeight" Value="34" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="FontSize" Value="13" />
+            <Setter Property="Cursor" Value="Hand" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="ButtonChrome" Background="{TemplateBinding Background}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                BorderBrush="{TemplateBinding BorderBrush}" CornerRadius="8"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{StaticResource Teal}" />
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.78" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ButtonChrome" Property="BorderBrush" Value="{StaticResource TealInk}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Cursor" Value="Arrow" />
+                                <Setter TargetName="ButtonChrome" Property="Opacity" Value="0.48" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="{StaticResource AccentButton}" />
+            <Setter Property="Foreground" Value="{StaticResource Paper}" />
+            <Setter Property="BorderBrush" Value="{StaticResource AccentButton}" />
+        </Style>
+
+        <Style x:Key="HeaderButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Foreground" Value="{StaticResource Paper}" />
+            <Setter Property="Background" Value="{StaticResource Navy}" />
+            <Setter Property="BorderBrush" Value="{StaticResource HeaderLine}" />
+        </Style>
+
+        <Style x:Key="InputField" TargetType="TextBox">
+            <Setter Property="Background" Value="{StaticResource Paper}" />
+            <Setter Property="Foreground" Value="{StaticResource Ink}" />
+            <Setter Property="BorderBrush" Value="{StaticResource Line}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="Padding" Value="12,8" />
+            <Setter Property="SelectionBrush" Value="{StaticResource Teal}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TextBox">
+                        <Border x:Name="Field" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="10" SnapsToDevicePixels="True">
+                            <ScrollViewer x:Name="PART_ContentHost" Margin="{TemplateBinding Padding}" />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsKeyboardFocusWithin" Value="True">
+                                <Setter TargetName="Field" Property="BorderBrush" Value="{StaticResource TealInk}" />
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Field" Property="Background" Value="{StaticResource Canvas}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="QuietButton" TargetType="Button" BasedOn="{StaticResource ActionButton}">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Padding" Value="8,4" />
+            <Setter Property="MinHeight" Value="28" />
+        </Style>
+    </Application.Resources>
+</Application>

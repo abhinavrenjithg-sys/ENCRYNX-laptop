@@ -1,0 +1,359 @@
+<Window x:Class="Encrynx.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="ENCRYNX" Style="{StaticResource AppWindow}" Icon="{StaticResource EncrynxMark}"
+        Width="1110" Height="790" MinWidth="840" MinHeight="610"
+        WindowStartupLocation="CenterScreen"
+        Loaded="Window_Loaded" Activated="Window_Activated" Closing="Window_Closing">
+    <Window.Resources>
+        <Style x:Key="DeviceRow" TargetType="Grid">
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="MinHeight" Value="38" />
+        </Style>
+        <Style x:Key="ConversationItem" TargetType="ListBoxItem">
+            <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+            <Setter Property="Padding" Value="10,8" />
+            <Setter Property="Margin" Value="0,1,0,2" />
+            <Setter Property="AutomationProperties.Name" Value="{Binding Name}" />
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ListBoxItem">
+                        <Border x:Name="ChatRow" CornerRadius="9" Background="Transparent"
+                                BorderThickness="1" BorderBrush="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter />
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="ChatRow" Property="Background" Value="{StaticResource QuietFill}" />
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="ChatRow" Property="Background" Value="{StaticResource TealTint}" />
+                                <Setter TargetName="ChatRow" Property="BorderBrush" Value="#BDDCD7" />
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="ChatRow" Property="BorderBrush" Value="{StaticResource TealInk}" />
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="ConversationRow">
+            <DockPanel>
+                <TextBlock Text="{Binding UnreadLabel}" DockPanel.Dock="Right" Margin="8,0,0,0"
+                           Foreground="{StaticResource TealInk}" FontSize="12" FontWeight="SemiBold"
+                           VerticalAlignment="Center" />
+                <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis"
+                           VerticalAlignment="Center" />
+            </DockPanel>
+        </DataTemplate>
+        <DataTemplate x:Key="MessageBubble">
+            <Border x:Name="Bubble" Background="{StaticResource QuietFill}" CornerRadius="12"
+                    MaxWidth="470" Padding="13,10,13,8" Margin="0,0,0,8" HorizontalAlignment="Left">
+                <StackPanel>
+                    <TextBlock x:Name="Body" Text="{Binding Text}" TextWrapping="Wrap" />
+                    <TextBlock x:Name="Metadata" Text="{Binding Detail}" Style="{StaticResource SecondaryText}"
+                               TextWrapping="Wrap" Margin="0,5,0,0" />
+                </StackPanel>
+            </Border>
+            <DataTemplate.Triggers>
+                <DataTrigger Binding="{Binding Outgoing}" Value="True">
+                    <Setter TargetName="Bubble" Property="HorizontalAlignment" Value="Right" />
+                    <Setter TargetName="Bubble" Property="Background" Value="{StaticResource Navy}" />
+                    <Setter TargetName="Body" Property="Foreground" Value="{StaticResource Paper}" />
+                    <Setter TargetName="Metadata" Property="Foreground" Value="#CFDCE9" />
+                </DataTrigger>
+            </DataTemplate.Triggers>
+        </DataTemplate>
+    </Window.Resources>
+
+    <Grid Margin="20,16,20,20" ClipToBounds="True">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="300" />
+            <ColumnDefinition Width="18" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.ColumnSpan="3" Background="{StaticResource Navy}" CornerRadius="14" Padding="13,9,16,9"
+                Margin="0,0,0,14">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Edit display ID" Style="{StaticResource HeaderButton}"
+                        Click="EditDisplayId_Click" VerticalAlignment="Center" />
+                <Image DockPanel.Dock="Left" Width="44" Height="44" Source="{StaticResource EncrynxMark}" />
+                <StackPanel Margin="9,0,10,0" VerticalAlignment="Center">
+                    <TextBlock Text="ENCRYNX" Foreground="{StaticResource Paper}" FontSize="20" FontWeight="SemiBold" />
+                    <TextBlock Text="Offline messaging" Foreground="{StaticResource HeaderText}" FontSize="12" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                      PreviewMouseWheel="Sidebar_PreviewMouseWheel">
+            <StackPanel Margin="0,0,5,8">
+                <Border Style="{StaticResource Card}" Padding="15">
+                    <StackPanel>
+                        <DockPanel LastChildFill="True">
+                            <Border x:Name="ListenPill" DockPanel.Dock="Right" CornerRadius="9" Padding="8,3"
+                                    Background="{StaticResource QuietFill}">
+                                <TextBlock x:Name="ListenStatus" Text="Waiting" Style="{StaticResource SecondaryText}" />
+                            </Border>
+                            <TextBlock Text="This PC" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                        </DockPanel>
+                        <TextBlock x:Name="PcName" FontSize="22" FontWeight="SemiBold" Margin="0,9,0,0"
+                                   Foreground="{StaticResource Navy}" TextTrimming="CharacterEllipsis"
+                                   ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                        <TextBlock x:Name="PcId" Style="{StaticResource SecondaryText}" Margin="0,3,0,12" />
+                        <TextBlock Text="Fingerprint" Style="{StaticResource SecondaryText}" Margin="0,0,0,4" />
+                        <TextBlock x:Name="PcFingerprint" FontFamily="{StaticResource FingerprintFont}"
+                                   LineHeight="19" FontSize="13" />
+                        <Separator Margin="0,11,0,10" Background="{StaticResource Line}" />
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" Content="Settings" Style="{StaticResource QuietButton}"
+                                    Click="BluetoothSettings_Click" ToolTip="Open Windows Bluetooth settings"
+                                    AutomationProperties.Name="Windows Bluetooth settings" />
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="BluetoothDot" Width="7" Height="7" Margin="0,0,7,0"
+                                         Fill="{StaticResource Muted}" />
+                                <TextBlock x:Name="BluetoothStatus" Text="Checking Bluetooth…" />
+                            </StackPanel>
+                        </DockPanel>
+                    </StackPanel>
+                </Border>
+
+                <TextBlock Text="Chats" Style="{StaticResource SectionTitle}" Margin="2,18,0,6" />
+                <TextBlock x:Name="ChatsEmpty" Text="Your direct chats will appear here." Margin="2,0,0,0"
+                           Style="{StaticResource SecondaryText}" />
+                <ListBox x:Name="ChatsList" SelectionChanged="Chats_SelectionChanged"
+                         SelectedValuePath="Id" Background="Transparent" BorderThickness="0" Padding="0"
+                         ItemContainerStyle="{StaticResource ConversationItem}" ItemTemplate="{StaticResource ConversationRow}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Direct chats" />
+
+                <DockPanel Margin="2,16,0,5">
+                    <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                        <Button Content="Join" Click="JoinRoom_Click" Style="{StaticResource QuietButton}"
+                                AutomationProperties.Name="Join a Bluetooth room" />
+                        <Button Content="Create" Click="CreateRoom_Click" Style="{StaticResource ActionButton}"
+                                AutomationProperties.Name="Create a Bluetooth room" Margin="4,0,0,0" />
+                    </StackPanel>
+                    <TextBlock Text="Rooms" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock x:Name="RoomsEmpty" Text="Chat with nearby people using a four-digit code."
+                           Margin="2,0,0,0" TextWrapping="Wrap" Style="{StaticResource SecondaryText}" />
+                <ListBox x:Name="RoomsList" SelectionChanged="Chats_SelectionChanged" SelectedValuePath="Id"
+                         Background="Transparent" BorderThickness="0" Padding="0"
+                         ItemContainerStyle="{StaticResource ConversationItem}" ItemTemplate="{StaticResource ConversationRow}"
+                         ScrollViewer.HorizontalScrollBarVisibility="Disabled" AutomationProperties.Name="Bluetooth rooms" />
+
+                <DockPanel Margin="2,17,0,4">
+                    <Button x:Name="RefreshButton" DockPanel.Dock="Right" Content="_Refresh"
+                            Style="{StaticResource QuietButton}" Click="Refresh_Click"
+                            AutomationProperties.Name="Refresh Bluetooth devices" />
+                    <TextBlock Text="Paired devices" Style="{StaticResource SectionTitle}" VerticalAlignment="Center" />
+                </DockPanel>
+                <TextBlock x:Name="PairedEmpty" Text="Checking for paired devices…" Style="{StaticResource SecondaryText}"
+                           Margin="2,2,0,0" TextWrapping="Wrap" />
+                <ItemsControl x:Name="PairedDevices" AutomationProperties.Name="Paired devices">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Style="{StaticResource DeviceRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" Margin="2,0,8,0" />
+                                <Button Grid.Column="1" Content="Connect" Style="{StaticResource ActionButton}"
+                                        CommandParameter="{Binding}" Click="Connect_Click"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Connect to {0}'}"
+                                        VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <TextBlock Text="Nearby (not paired)" Style="{StaticResource SectionTitle}" Margin="2,18,0,6" />
+                <TextBlock x:Name="NearbyEmpty" Text="Checking nearby devices…" Style="{StaticResource SecondaryText}"
+                           Margin="2,0,0,0" TextWrapping="Wrap" />
+                <ItemsControl x:Name="NearbyDevices" AutomationProperties.Name="Nearby unpaired devices">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Grid Style="{StaticResource DeviceRow}">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Text="{Binding Name}" ToolTip="{Binding Name}" TextTrimming="CharacterEllipsis"
+                                           VerticalAlignment="Center" Margin="2,0,8,0" />
+                                <Button Grid.Column="1" Content="Pair" Style="{StaticResource ActionButton}"
+                                        CommandParameter="{Binding}" Click="Pair_Click" MinWidth="65"
+                                        AutomationProperties.Name="{Binding Name, StringFormat='Pair with {0}'}"
+                                        VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+            </StackPanel>
+        </ScrollViewer>
+
+        <Border Grid.Row="1" Grid.Column="2" Style="{StaticResource Card}">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,14">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <StackPanel Margin="0,0,10,0">
+                            <DockPanel>
+                                <Border x:Name="VerifiedBadge" DockPanel.Dock="Right" VerticalAlignment="Center"
+                                        Visibility="Collapsed" Margin="9,0,0,0" Padding="7,2"
+                                        CornerRadius="8" Background="{StaticResource TealTint}">
+                                    <TextBlock Text="Verified ✓" FontSize="11" FontWeight="SemiBold"
+                                               Foreground="{StaticResource TealInk}" />
+                                </Border>
+                                <TextBlock x:Name="ChatTitle" Text="Chat" FontSize="22" FontWeight="SemiBold"
+                                           Foreground="{StaticResource Navy}" TextTrimming="CharacterEllipsis"
+                                           ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                            </DockPanel>
+                            <DockPanel Margin="0,3,0,0">
+                                <Ellipse x:Name="ConnectionDot" DockPanel.Dock="Left" Fill="{StaticResource Muted}"
+                                         Width="7" Height="7" Margin="0,0,7,0" />
+                                <TextBlock x:Name="ConnectionStatus" Text="Not connected" VerticalAlignment="Center"
+                                           Style="{StaticResource SecondaryText}" AutomationProperties.LiveSetting="Polite"
+                                           TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}" />
+                            </DockPanel>
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="S_ecurity" Style="{StaticResource ActionButton}" Click="Security_Click" />
+                            <Button x:Name="DisconnectButton" Content="_Disconnect" Margin="8,0,0,0"
+                                    Style="{StaticResource ActionButton}" Click="Disconnect_Click" IsEnabled="False" />
+                            <StackPanel x:Name="RoomActions" Orientation="Horizontal" Visibility="Collapsed" Margin="8,0,0,0">
+                                <Button x:Name="CopyRoomButton" Content="Copy code" Click="CopyRoom_Click"
+                                        Style="{StaticResource ActionButton}" />
+                                <Button Content="Leave" Click="LeaveRoom_Click" Style="{StaticResource QuietButton}"
+                                        Margin="5,0,0,0" />
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border x:Name="ErrorBanner" Grid.Row="1" Visibility="Collapsed" Background="{StaticResource ErrorFill}"
+                        CornerRadius="8" Padding="11,5" Margin="14,10,14,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Dismiss" Style="{StaticResource QuietButton}"
+                                Click="DismissError_Click" />
+                        <TextBlock x:Name="ErrorText" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Foreground="{StaticResource ErrorInk}" AutomationProperties.LiveSetting="Assertive" />
+                    </DockPanel>
+                </Border>
+
+                <Border x:Name="MessageNotice" Grid.Row="2" Visibility="Collapsed" Background="{StaticResource TealTint}"
+                        CornerRadius="8" Padding="11,5" Margin="14,10,14,0">
+                    <DockPanel>
+                        <Button DockPanel.Dock="Right" Content="Open chat" Style="{StaticResource QuietButton}"
+                                Click="OpenNotice_Click" />
+                        <TextBlock x:Name="NoticeText" TextWrapping="Wrap" VerticalAlignment="Center"
+                                   Foreground="{StaticResource TealInk}" AutomationProperties.LiveSetting="Polite" />
+                    </DockPanel>
+                </Border>
+
+                <Grid Grid.Row="3" Background="{StaticResource Transcript}" ClipToBounds="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto" />
+                        <RowDefinition Height="*" />
+                        <RowDefinition Height="Auto" />
+                    </Grid.RowDefinitions>
+                    <Button x:Name="LoadEarlierButton" Content="Load earlier messages" Style="{StaticResource QuietButton}"
+                            HorizontalAlignment="Center" Margin="0,5,0,0" Visibility="Collapsed" Click="LoadEarlier_Click" />
+                    <ListBox x:Name="MessageList" Grid.Row="1" BorderThickness="0" Background="Transparent" Padding="18,15,18,5"
+                             ItemTemplate="{StaticResource MessageBubble}" AutomationProperties.Name="Message history"
+                             ScrollViewer.CanContentScroll="True" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                             ScrollViewer.ScrollChanged="MessageList_ScrollChanged"
+                             VirtualizingPanel.ScrollUnit="Pixel" VirtualizingPanel.VirtualizationMode="Recycling">
+                        <ListBox.ItemContainerStyle>
+                            <Style TargetType="ListBoxItem">
+                                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                                <Setter Property="AutomationProperties.Name" Value="{Binding AccessibleText}" />
+                                <Setter Property="Template">
+                                    <Setter.Value>
+                                        <ControlTemplate TargetType="ListBoxItem">
+                                            <Border x:Name="RowFocus" BorderThickness="1" BorderBrush="Transparent"
+                                                    CornerRadius="12" Padding="1">
+                                                <ContentPresenter />
+                                            </Border>
+                                            <ControlTemplate.Triggers>
+                                                <Trigger Property="IsKeyboardFocused" Value="True">
+                                                    <Setter TargetName="RowFocus" Property="BorderBrush" Value="{StaticResource TealInk}" />
+                                                </Trigger>
+                                            </ControlTemplate.Triggers>
+                                        </ControlTemplate>
+                                    </Setter.Value>
+                                </Setter>
+                            </Style>
+                        </ListBox.ItemContainerStyle>
+                    </ListBox>
+                    <StackPanel x:Name="EmptyChat" Grid.Row="1" VerticalAlignment="Center" HorizontalAlignment="Center"
+                                Margin="22,12" MaxWidth="340">
+                        <Border Width="58" Height="58" CornerRadius="16" Background="{StaticResource TealTint}"
+                                HorizontalAlignment="Center" Margin="0,0,0,13" IsHitTestVisible="False">
+                            <Path Width="28" Height="26" Stretch="Uniform" Stroke="{StaticResource TealInk}"
+                                  StrokeThickness="1.8" StrokeLineJoin="Round"
+                                  Data="M4,3 H24 Q27,3 27,6 V18 Q27,21 24,21 H12 L5,26 V21 H4 Q1,21 1,18 V6 Q1,3 4,3 Z M7,9 H21 M7,15 H17" />
+                        </Border>
+                        <TextBlock x:Name="EmptyTitle" Text="Connect a device" FontSize="23" FontWeight="SemiBold"
+                                   Foreground="{StaticResource Navy}" TextAlignment="Center" TextWrapping="Wrap" />
+                        <TextBlock x:Name="EmptyDetail" Text="Pair a phone or PC, open ENCRYNX on both devices, then select Connect."
+                                   Foreground="{StaticResource Muted}" TextAlignment="Center" TextWrapping="Wrap"
+                                   Margin="0,7,0,0" />
+                        <Button x:Name="SetupBluetoothButton" Content="Bluetooth settings" Click="BluetoothSettings_Click"
+                                Style="{StaticResource PrimaryButton}" HorizontalAlignment="Center"
+                                Margin="0,15,0,0" Visibility="Collapsed" />
+                    </StackPanel>
+                    <Button x:Name="JumpLatestButton" Grid.Row="2" Content="Jump to latest" Style="{StaticResource ActionButton}"
+                            HorizontalAlignment="Center" Margin="0,0,0,8" Visibility="Collapsed" Click="JumpLatest_Click" />
+                </Grid>
+
+                <Border Grid.Row="4" BorderBrush="{StaticResource Line}" BorderThickness="0,1,0,0" Padding="18,14">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto" />
+                            <RowDefinition Height="Auto" />
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <Grid>
+                            <TextBox x:Name="Composer" AcceptsReturn="True" TextWrapping="Wrap" Style="{StaticResource InputField}"
+                                     VerticalScrollBarVisibility="Auto" MinHeight="44" MaxHeight="128"
+                                     MaxLength="2000" IsEnabled="False"
+                                     AutomationProperties.Name="Message" TextChanged="Composer_TextChanged"
+                                     PreviewKeyDown="Composer_PreviewKeyDown"
+                                     ToolTip="Enter sends. Shift+Enter adds a new line." />
+                            <TextBlock x:Name="ComposerHint" Text="Connect to send messages" IsHitTestVisible="False"
+                                       Foreground="{StaticResource Muted}" Margin="13,9,12,0" VerticalAlignment="Top" />
+                        </Grid>
+                        <Button x:Name="SendButton" Grid.Column="1" Content="_Send" Style="{StaticResource PrimaryButton}"
+                                Click="Send_Click" Margin="10,0,0,0" MinWidth="76" MinHeight="44"
+                                VerticalAlignment="Bottom" IsEnabled="False" />
+                        <TextBlock x:Name="ComposerKeys" Grid.Row="1" Grid.ColumnSpan="2" Visibility="Collapsed"
+                                   Text="Enter to send · Shift+Enter for a new line" Margin="2,6,0,0"
+                                   Style="{StaticResource SecondaryText}" />
+                    </Grid>
+                </Border>
+            </Grid>
+        </Border>
+    </Grid>
+</Window>

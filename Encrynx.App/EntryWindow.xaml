@@ -1,0 +1,24 @@
+<Window x:Class="Encrynx.App.EntryWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Style="{StaticResource AppWindow}" Width="475" SizeToContent="Height"
+        ResizeMode="NoResize" ShowInTaskbar="False" WindowStartupLocation="CenterOwner">
+    <StackPanel Margin="24">
+        <TextBlock x:Name="Heading" FontSize="24" FontWeight="SemiBold" Foreground="{StaticResource Navy}" />
+        <TextBlock x:Name="Description" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,5,0,19" />
+        <Label x:Name="InputLabel" Target="{Binding ElementName=ValueInput}" Padding="0" FontWeight="SemiBold"
+               Foreground="{StaticResource Navy}" />
+        <TextBox x:Name="ValueInput" Style="{StaticResource InputField}" Margin="0,7,0,0" MinHeight="42"
+                 AutomationProperties.LabeledBy="{Binding ElementName=InputLabel}" />
+        <TextBlock x:Name="Validation" Visibility="Collapsed" Foreground="{StaticResource ErrorInk}"
+                   TextWrapping="Wrap" Margin="0,7,0,0" AutomationProperties.LiveSetting="Polite" />
+        <DockPanel Margin="0,16,0,0" LastChildFill="False">
+            <Button x:Name="GenerateButton" Content="Generate code" Style="{StaticResource QuietButton}"
+                    DockPanel.Dock="Left" Visibility="Collapsed" Click="Generate_Click" />
+            <Button x:Name="ConfirmButton" DockPanel.Dock="Right" Style="{StaticResource PrimaryButton}"
+                    IsDefault="True" Click="Confirm_Click" MinWidth="92" />
+            <Button Content="Cancel" DockPanel.Dock="Right" Style="{StaticResource ActionButton}"
+                    IsCancel="True" Margin="0,0,8,0" />
+        </DockPanel>
+    </StackPanel>
+</Window>

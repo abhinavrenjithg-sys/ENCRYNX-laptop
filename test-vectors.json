@@ -1,0 +1,32 @@
+{
+  "note": "All binary values are standard Base64 (with padding) unless named *_hex. Keys are fixed test keys, NOT for real use.",
+  "identityA_private_scalar_hex": "1111111111111111111111111111111111111111111111111111111111111111",
+  "identityB_private_scalar_hex": "2222222222222222222222222222222222222222222222222222222222222222",
+  "ephemeralA_private_scalar_hex": "3333333333333333333333333333333333333333333333333333333333333333",
+  "ephemeralB_private_scalar_hex": "4444444444444444444444444444444444444444444444444444444444444444",
+  "identityA_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEAhfmF/C2RDkoJ4+WmZ5pojpPLBUr321s32bluAKC1O0ZSn3ry5dxLS3aPKhaqHZaVvRfx1hZllLyiXxlMG5XlA==",
+  "identityB_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1lqTl3yqPRsIGFL/V6eeRl8WYFdzBLrq1QXdOkhYnPNQGF6JU3LfYiHqOhN1V+Rz/dtnVfBb1QfDxTP86ckShQ==",
+  "ephemeralA_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEUadYCDOJjqGxg8vXNQpAmQeMbvHB4Y6XDNdoMDXyXn0BEFInErC1p8/wgWhUhphKlOaDHtrEbnNg+p2DSnqBoQ==",
+  "ephemeralB_spki": "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAEWzaJDay9fJqWu3Sh7iiz0tdbcuCaIO8lz45v2KnwNQ0OFL7Y1GgqNNg1OL3/W5bommZm7A21dF0C+hIQBy33Wg==",
+  "deviceIdA": "76805A63A6980C18",
+  "deviceIdB": "BFCBA2B742A807BB",
+  "fingerprintA": "7680 5A63 A698 0C18 0754\n24A1 3F32 772D 02D7 C71B",
+  "helloPayloadA_hex": "8cfbd8957db9580c567d31857d473be20fb13c855a9e8f030eb02313245ee133",
+  "helloSignatureA_der": "MEYCIQCsQ8OKvmvSpk6/Yc2+P+TXUQXatQJYmM80OxBPoqgjfAIhALiVQ3QKyUKQfkKDaVaf76yxoz4DTjPVE8htPPwKNbBg",
+  "ecdh_shared_secret_hex": "5238f9f956812e75918895390fa057a2063aa66d4d5eefbe6ecdcf78342d2922",
+  "low_id": "76805A63A6980C18",
+  "high_id": "BFCBA2B742A807BB",
+  "salt_hex": "92d2d0b53669ed02becac27fa2703b02867bc8e117281ea8d28e8a56ad38b830",
+  "prk_hex": "879b10e2913374ebe4e48547e3ebe17297505426ea281b97a6b9c77e7c0402e3",
+  "key_low_to_high_hex": "bed9cf9051a2d5438eec2af71c259dba493777e2115d722588e95ac6c2d8ee8a",
+  "key_high_to_low_hex": "cc1a734ce06bf37b5164943bdab5562c5f0efbf4b0ef57c8c55c8084f8be9e35",
+  "A_send_key_hex": "bed9cf9051a2d5438eec2af71c259dba493777e2115d722588e95ac6c2d8ee8a",
+  "frame1_from_A_to_B": {
+    "seq": 1,
+    "nonce": "AAECAwQFBgcICQoL",
+    "aad_utf8": "ENCRYNX|v1|76805A63A6980C18|BFCBA2B742A807BB|1",
+    "inner_json": "{\"type\":\"MSG\",\"id\":\"00000000-0000-0000-0000-000000000001\",\"text\":\"Hello from Windows\",\"ts\":\"2026-11-30T08:00:00.000Z\"}",
+    "ciphertext": "x0QnFqWXX1AdKOm3fbRH6XB9mcgSYoO1SYv+hEqYYo0JzVS0mMibOGcez4SphGhcTS3u6kX8iab4Ep3WS/XqkfDdAOty+bbB0fX9CvXGRUvkvuQFiAgqNMqPmW0xjHm69ocO+qbc1EsT6vS/chUEnZxHjhpTMZCufCU84hE7nG7+QfWihgw=",
+    "envelope_json": "{\"t\":\"SEC\",\"seq\":1,\"n\":\"AAECAwQFBgcICQoL\",\"c\":\"x0QnFqWXX1AdKOm3fbRH6XB9mcgSYoO1SYv+hEqYYo0JzVS0mMibOGcez4SphGhcTS3u6kX8iab4Ep3WS/XqkfDdAOty+bbB0fX9CvXGRUvkvuQFiAgqNMqPmW0xjHm69ocO+qbc1EsT6vS/chUEnZxHjhpTMZCufCU84hE7nG7+QfWihgw=\"}"
+  }
+}

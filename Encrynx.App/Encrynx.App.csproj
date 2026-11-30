@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows10.0.19041.0</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>ENCRYNX</AssemblyName>
+    <Version>1.1.0</Version>
+    <Product>ENCRYNX for Windows</Product>
+    <Description>Offline Bluetooth messaging for Windows</Description>
+    <RootNamespace>Encrynx.App</RootNamespace>
+    <DebugType>embedded</DebugType>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="../Encrynx.Core/Encrynx.Core.csproj" />
+  </ItemGroup>
+</Project>
