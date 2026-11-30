@@ -115,7 +115,11 @@ public partial class MainWindow
         var dialog = new EntryWindow(kind) { Owner = this };
         if (dialog.ShowDialog() != true || _closing)
             return;
-        string code = dialog.Value;
+        await JoinRoomCodeAsync(dialog.Value);
+    }
+
+    private async Task JoinRoomCodeAsync(string code)
+    {
         try
         {
             _store.JoinRoom(code);
@@ -153,18 +157,52 @@ public partial class MainWindow
         }
     }
 
-    private void CopyRoom_Click(object sender, RoutedEventArgs e)
+    private async void CopyRoom_Click(object sender, RoutedEventArgs e)
     {
         if (SelectedRoomCode is not { } code)
             return;
+        await ShowInviteAsync(new InviteWindow($"Room {code}",
+            "Scan this QR with ENCRYNX on a phone, or share the link. Anyone with the code can read the room.",
+            InviteLinks.RoomAppLink(code), InviteLinks.RoomWebLink(code), InviteLinks.RoomShareText(code)));
+    }
+
+    private async void Invite_Click(object sender, RoutedEventArgs e) =>
+        await ShowInviteAsync(new InviteWindow("Invite & QR",
+            "On the phone: ENCRYNX → Connect with QR code → Scan, or paste this link. Then pair over Bluetooth and Connect.",
+            InviteLinks.Card(_store.Identity), InviteLinks.WebLink(_store.Identity), InviteLinks.ShareText(_store.Identity)));
+
+    private async Task ShowInviteAsync(InviteWindow dialog)
+    {
+        dialog.Owner = this;
+        if (dialog.ShowDialog() != true || _closing)
+            return;
+        if (dialog.RoomCode is { } code)
+        {
+            await JoinRoomCodeAsync(code);
+            return;
+        }
+        if (dialog.Peer is not { } peer)
+            return;
+        if (peer.Id == _store.Identity.Id)
+        {
+            ShowError("That is this PC's own invite.");
+            return;
+        }
         try
         {
-            Clipboard.SetText(code);
-            CopyRoomButton.Content = "Copied";
+            Contact contact = _store.RecordPeer(peer);
+            LogSecurity($"Invite link added {contact.Name} ({contact.Id}). Not verified until fingerprints are compared.");
+            RefreshChats();
+            SelectChat(contact.Id);
+            ShowToast($"Added {contact.Name}. Pair it in Bluetooth settings, then Connect.");
         }
-        catch (ExternalException)
+        catch (IdentityChangedException ex)
         {
-            ShowError("The clipboard is busy. Try copying the room code again.");
+            ShowError(ex.Message);
+        }
+        catch (Exception ex) when (IsStorageError(ex))
+        {
+            ShowError("The contact couldn't be saved.");
         }
     }
 

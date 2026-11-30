@@ -137,6 +137,9 @@
             <DockPanel>
                 <Button DockPanel.Dock="Right" Content="Edit display ID" Style="{StaticResource HeaderButton}"
                         Click="EditDisplayId_Click" VerticalAlignment="Center" />
+                <Button DockPanel.Dock="Right" Content="Invite &amp; QR" Style="{StaticResource HeaderButton}"
+                        Click="Invite_Click" VerticalAlignment="Center" Margin="0,0,8,0"
+                        ToolTip="Show this PC's QR code and link, or paste an invite or room link" />
                 <Image DockPanel.Dock="Left" Width="44" Height="44" Source="{StaticResource EncrynxMark}" />
                 <StackPanel Margin="9,0,10,0" VerticalAlignment="Center">
                     <TextBlock Text="ENCRYNX" Foreground="{StaticResource Paper}" FontSize="20" FontWeight="SemiBold" />
@@ -306,7 +309,7 @@
                             <Button x:Name="DisconnectButton" Content="_Disconnect" Margin="8,0,0,0"
                                     Style="{StaticResource ActionButton}" Click="Disconnect_Click" IsEnabled="False" />
                             <StackPanel x:Name="RoomActions" Orientation="Horizontal" Visibility="Collapsed" Margin="8,0,0,0">
-                                <Button x:Name="CopyRoomButton" Content="Copy code" Click="CopyRoom_Click"
+                                <Button x:Name="CopyRoomButton" Content="QR &amp; link" Click="CopyRoom_Click"
                                         Style="{StaticResource ActionButton}" />
                                 <Button Content="Leave" Click="LeaveRoom_Click" Style="{StaticResource QuietButton}"
                                         Margin="5,0,0,0" />

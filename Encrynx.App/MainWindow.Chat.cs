@@ -119,7 +119,7 @@ public partial class MainWindow
             _bubbles.Clear();
             _historyLimit = HistoryPageSize;
             _atLatest = true;
-            CopyRoomButton.Content = "Copy code";
+            CopyRoomButton.Content = "QR & link";
         }
 
         _updatingChats = true;

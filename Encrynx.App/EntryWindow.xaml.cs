@@ -6,7 +6,9 @@ namespace Encrynx.App;
 public partial class EntryWindow : Window
 {
     private readonly EntryKind _kind;
-    public string Value => ValueInput.Text.Trim();
+    public string Value => _kind == EntryKind.JoinRoom
+        ? Encrynx.Core.Protocol.InviteLinks.ExtractRoomCode(ValueInput.Text) ?? ValueInput.Text.Trim()
+        : ValueInput.Text.Trim();
 
     internal EntryWindow(EntryKind kind, string initial = "")
     {
@@ -15,11 +17,11 @@ public partial class EntryWindow : Window
         (Title, Description.Text, InputLabel.Content, ConfirmButton.Content) = kind switch
         {
             EntryKind.CreateRoom => ("Create a room", "Choose a four-digit code and share it with nearby ENCRYNX users.", "Room code", "Create room"),
-            EntryKind.JoinRoom => ("Join a room", "Enter the code shared by someone on Android or Windows.", "Room code", "Join room"),
+            EntryKind.JoinRoom => ("Join a room", "Enter the 4-digit code, or paste a room link shared from Android or Windows.", "Room code", "Join room"),
             _ => ("Your display ID", "This name is shown to the devices you chat with.", "Display ID", "Save ID")
         };
         Heading.Text = Title;
-        ValueInput.MaxLength = kind == EntryKind.DisplayId ? 64 : 4;
+        ValueInput.MaxLength = kind switch { EntryKind.DisplayId => 64, EntryKind.JoinRoom => 300, _ => 4 };
         ValueInput.Text = kind == EntryKind.CreateRoom ? RoomCodes.Generate() : initial;
         GenerateButton.Visibility = kind == EntryKind.CreateRoom ? Visibility.Visible : Visibility.Collapsed;
         Loaded += (_, _) =>
